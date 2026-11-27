@@ -1,0 +1,52 @@
+name: Android Debug APK
+
+on:
+  push:
+    paths:
+      - 'LeviLab-EchoJournal-v21-direct.zip'
+      - '.github/workflows/android-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36-ext1" "build-tools;36.0.0"
+
+      - name: Extract project
+        run: |
+          mkdir project
+          unzip -q LeviLab-EchoJournal-v21-direct.zip -d project
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Build debug APK
+        working-directory: project
+        run: gradle :app:assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LeviLab-debug-apk
+          path: project/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
